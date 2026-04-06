@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AgroSense — Fuzzy Irrigation System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #0b1a12;
+      --surface: #112218;
+      --card:    #172e1e;
+      --border:  #1f3d29;
+      --accent:  #4ade80;
+      --accent2: #86efac;
+      --gold:    #fbbf24;
+      --red:     #f87171;
+      --text:    #e8f5ed;
+      --muted:   #6b9e7e;
+      --low-c:   #4ade80;
+      --mid-c:   #fbbf24;
+      --high-c:  #f87171;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── GRID BACKGROUND ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(74,222,128,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(74,222,128,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: relative; z-index: 10;
+      padding: 0 32px;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 72px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11,26,18,0.9);
+      backdrop-filter: blur(12px);
+    }
+    .logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem; color: var(--accent);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .logo-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      animation: blink 2s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    .header-badge {
+      font-size: 11px; font-weight: 600;
+      color: var(--muted); letter-spacing: 2px; text-transform: uppercase;
+    }
+    .live-indicator {
+      display: flex; align-items: center; gap: 7px;
+      font-size: 12px; color: var(--accent); font-weight: 500;
+    }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent);
+      animation: blink 1.5s ease-in-out infinite;
+    }
+
+    /* ── HERO STRIP ── */
+    .hero-strip {
+      position: relative; z-index: 5;
+      padding: 52px 32px 44px;
+      text-align: center;
+      overflow: hidden;
+    }
+    .hero-strip::before {
+      content: '';
+      position: absolute; top: -60px; left: 50%; transform: translateX(-50%);
+      width: 500px; height: 300px;
+      background: radial-gradient(ellipse, rgba(74,222,128,0.12) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-label {
+      display: inline-block;
+      font-size: 11px; font-weight: 600; letter-spacing: 3px;
+      text-transform: uppercase; color: var(--accent);
+      border: 1px solid rgba(74,222,128,0.3);
+      padding: 5px 18px; border-radius: 30px;
+      margin-bottom: 18px;
+      background: rgba(74,222,128,0.06);
+    }
+    .hero-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 900; line-height: 1.1;
+      color: var(--text);
+    }
+    .hero-title span { color: var(--accent); }
+    .hero-sub {
+      margin-top: 12px;
+      font-size: 14px; font-weight: 300; color: var(--muted);
+      max-width: 460px; margin-left: auto; margin-right: auto;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    .page-grid {
+      position: relative; z-index: 5;
+      max-width: 980px; margin: 0 auto;
+      padding: 0 24px 60px;
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* ── PANEL ── */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      animation: fadeUp 0.5s ease both;
+    }
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(20px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .panel:nth-child(2) { animation-delay: 0.1s; }
+
+    .panel-head {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .panel-head-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      background: rgba(74,222,128,0.1);
+      border: 1px solid rgba(74,222,128,0.2);
+    }
+    .panel-head h2 {
+      font-size: 14px; font-weight: 600; color: var(--text);
+    }
+    .panel-head p {
+      font-size: 11px; color: var(--muted);
+    }
+    .panel-body { padding: 22px 24px; }
+
+    /* ── SENSOR INPUTS ── */
+    .sensor-stack { display: flex; flex-direction: column; gap: 18px; }
+
+    .sensor-row {
+      display: grid; grid-template-columns: 28px 1fr auto;
+      align-items: center; gap: 14px;
+    }
+    .sensor-emoji { font-size: 20px; }
+    .sensor-info { flex: 1; }
+    .sensor-name {
+      font-size: 12px; font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 1.2px;
+      margin-bottom: 5px;
+    }
+    .slider-track-wrap { position: relative; }
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%; height: 6px;
+      border-radius: 6px; cursor: pointer;
+      background: var(--border); outline: none;
+      transition: background 0.2s;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(74,222,128,0.5);
+      cursor: pointer;
+      transition: box-shadow 0.2s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      box-shadow: 0 0 18px rgba(74,222,128,0.7);
+    }
+    .range-labels {
+      display: flex; justify-content: space-between;
+      font-size: 10px; color: var(--muted); margin-top: 3px;
+    }
+    .sensor-val-box {
+      min-width: 72px; text-align: right;
+    }
+    .sensor-number {
+      width: 70px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 7px 10px; text-align: center;
+      font-family: 'Playfair Display', serif;
+      font-size: 1.1rem; color: var(--accent);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      -moz-appearance: textfield;
+    }
+    .sensor-number::-webkit-inner-spin-button,
+    .sensor-number::-webkit-outer-spin-button { -webkit-appearance: none; }
+    .sensor-number:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(74,222,128,0.15);
+    }
+
+    .divider { height: 1px; background: var(--border); margin: 6px 0; }
+
+    /* ── SELECT GRID ── */
+    .select-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 14px; margin-bottom: 0;
+    }
+    .sel-wrap label {
+      display: block; font-size: 11px; font-weight: 600;
+      color: var(--muted); text-transform: uppercase;
+      letter-spacing: 1.2px; margin-bottom: 7px;
+    }
+    .sel-wrap { position: relative; }
+    .sel-wrap select {
+      width: 100%; padding: 11px 36px 11px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border); border-radius: 12px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 13px; font-weight: 500; color: var(--text);
+      -webkit-appearance: none; cursor: pointer; outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .sel-wrap select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(74,222,128,0.12);
+    }
+    .sel-arrow {
+      position: absolute; right: 12px; bottom: 13px;
+      pointer-events: none; color: var(--muted); font-size: 11px;
+    }
+    /* Irrigation icons */
+    .irr-preview {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;
+    }
+    .irr-chip {
+      padding: 5px 12px; border-radius: 20px;
+      font-size: 11px; font-weight: 600; cursor: pointer;
+      border: 1.5px solid var(--border);
+      color: var(--muted); transition: all 0.18s;
+      background: transparent;
+    }
+    .irr-chip.active,
+    .irr-chip:hover {
+      border-color: var(--accent); color: var(--accent);
+      background: rgba(74,222,128,0.08);
+    }
+
+    /* ── PREDICT BUTTON ── */
+    .predict-btn {
+      width: 100%; padding: 16px;
+      background: var(--accent);
+      color: #0b1a12;
+      border: none; border-radius: 14px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 15px; font-weight: 700;
+      cursor: pointer; position: relative; overflow: hidden;
+      transition: transform 0.15s, box-shadow 0.2s;
+      letter-spacing: 0.4px;
+      margin-top: 20px;
+    }
+    .predict-btn::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, transparent 60%);
+    }
+    .predict-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(74,222,128,0.35);
+    }
+    .predict-btn:active { transform: translateY(0); }
+    .predict-btn.loading { pointer-events: none; color: transparent; }
+    .predict-btn.loading::before {
+      content: '';
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      width: 20px; height: 20px;
+      border: 3px solid rgba(11,26,18,0.3);
+      border-top-color: #0b1a12;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: translate(-50%,-50%) rotate(360deg); } }
+
+    /* ── RIGHT PANEL — RESULT ── */
+    .result-empty {
+      padding: 48px 24px;
+      text-align: center; color: var(--muted);
+    }
+    .result-empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.4; }
+    .result-empty p { font-size: 13px; line-height: 1.6; }
+
+    /* Result content */
+    .result-content { display: none; }
+    .result-content.show { display: block; animation: fadeUp 0.5s ease both; }
+
+    /* Gauge */
+    .gauge-wrap {
+      padding: 28px 24px 20px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .gauge-svg-wrap { position: relative; display: inline-block; width: 180px; }
+    .gauge-svg { width: 180px; overflow: visible; }
+    .gauge-center {
+      position: absolute; top: 55%; left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+    .gauge-minutes {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.4rem; font-weight: 900;
+      line-height: 1;
+    }
+    .gauge-unit { font-size: 12px; color: var(--muted); font-weight: 400; }
+    .gauge-label { margin-top: 10px; }
+    .gauge-badge {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      padding: 4px 16px; border-radius: 30px;
+      text-transform: uppercase; letter-spacing: 1.5px;
+    }
+
+    /* Stats grid */
+    .stats-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 1px; background: var(--border);
+    }
+    .stat-cell {
+      background: var(--card);
+      padding: 16px 18px;
+    }
+    .stat-val {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem; color: var(--text);
+    }
+    .stat-lbl {
+      font-size: 10px; font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 1px;
+      margin-top: 2px;
+    }
+
+    /* Fuzzy membership display */
+    .fuzzy-section {
+      padding: 18px 22px;
+      border-top: 1px solid var(--border);
+    }
+    .fuzzy-title {
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 1.5px;
+      margin-bottom: 14px;
+    }
+    .fuzzy-row { margin-bottom: 12px; }
+    .fuzzy-row-head {
+      display: flex; justify-content: space-between;
+      font-size: 11px; color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .fuzzy-bar-track {
+      height: 6px; background: var(--border); border-radius: 6px; overflow: hidden;
+    }
+    .fuzzy-bar-fill {
+      height: 100%; border-radius: 6px;
+      transition: width 1s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* Tips */
+    .tips-section {
+      padding: 18px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .tips-title {
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 1.5px;
+      margin-bottom: 12px;
+    }
+    .tip-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      margin-bottom: 10px;
+    }
+    .tip-icon {
+      width: 28px; height: 28px; border-radius: 8px;
+      flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      background: rgba(74,222,128,0.08);
+      border: 1px solid rgba(74,222,128,0.15);
+    }
+    .tip-text { font-size: 12px; color: var(--muted); line-height: 1.5; padding-top: 5px; }
+
+    /* ── FORMULA STRIP ── */
+    .formula-strip {
+      position: relative; z-index: 5;
+      max-width: 980px; margin: 0 auto 40px;
+      padding: 0 24px;
+    }
+    .formula-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 24px;
+      display: flex; align-items: center;
+      gap: 24px; flex-wrap: wrap;
+    }
+    .formula-label {
+      font-size: 10px; font-weight: 700; color: var(--accent);
+      text-transform: uppercase; letter-spacing: 2px;
+      white-space: nowrap;
+    }
+    .formula-text {
+      font-family: 'Playfair Display', serif;
+      font-size: 13px; color: var(--muted);
+      font-style: italic;
+    }
+
+    /* responsive */
+    @media(max-width: 720px) {
+      .page-grid { grid-template-columns: 1fr; }
+      .hero-strip { padding: 36px 20px 28px; }
+      header { padding: 0 18px; }
+      .header-badge { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    AgroSense
+  </div>
+  <div class="header-badge">Soft Computing — Fuzzy Logic</div>
+  <div class="live-indicator"><div class="live-dot"></div> System Active</div>
+</header>
+
+<!-- HERO -->
+<div class="hero-strip">
+  <div class="hero-label">✦ Mamdani Fuzzy Inference Engine</div>
+  <div class="hero-title">Intelligent <span>Irrigation</span><br>Prediction System</div>
+  <p class="hero-sub">Fuzzy logic rules evaluate soil, climate & crop parameters to compute precise irrigation duration in minutes.</p>
+</div>
+
+<!-- FORMULA STRIP -->
+<div class="formula-strip">
+  <div class="formula-card">
+    <div class="formula-label">Engine</div>
+    <div class="formula-text">
+      Inputs: Soil Moisture · Temperature · Humidity · Rainfall · Irrigation Type
+      &nbsp;→&nbsp; Fuzzy Inference (10 rules)
+      &nbsp;→&nbsp; Output: Water Need (minutes) × Crop Factor
+    </div>
+  </div>
+</div>
+
+<!-- PAGE GRID -->
+<div class="page-grid">
+
+  <!-- LEFT: INPUT PANEL -->
+  <div>
+
+    <!-- Sensor Inputs -->
+    <div class="panel" style="margin-bottom:20px;">
+      <div class="panel-head">
+        <div class="panel-head-icon">📡</div>
+        <div>
+          <h2>Sensor Readings</h2>
+          <p>Live field data inputs</p>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="sensor-stack">
+
+          <!-- Soil Moisture -->
+          <div class="sensor-row">
+            <div class="sensor-emoji">🪱</div>
+            <div class="sensor-info">
+              <div class="sensor-name">Soil Moisture &nbsp;<span style="color:var(--muted);font-weight:400;font-size:10px;">(0 – 100 %)</span></div>
+              <input type="range" id="soilRange" min="0" max="100" value="40"
+                oninput="syncSensor('soil','soilRange','soilNum')">
+              <div class="range-labels"><span>Dry (0)</span><span>Wet (100)</span></div>
+            </div>
+            <div class="sensor-val-box">
+              <input class="sensor-number" id="soilNum" type="number" min="0" max="100" value="40"
+                oninput="syncRange('soilRange','soilNum')">
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- Temperature -->
+          <div class="sensor-row">
+            <div class="sensor-emoji">🌡️</div>
+            <div class="sensor-info">
+              <div class="sensor-name">Temperature &nbsp;<span style="color:var(--muted);font-weight:400;font-size:10px;">(0 – 50 °C)</span></div>
+              <input type="range" id="tempRange" min="0" max="50" value="30"
+                oninput="syncSensor('temp','tempRange','tempNum')">
+              <div class="range-labels"><span>Cool (0°C)</span><span>Hot (50°C)</span></div>
+            </div>
+            <div class="sensor-val-box">
+              <input class="sensor-number" id="tempNum" type="number" min="0" max="50" value="30"
+                oninput="syncRange('tempRange','tempNum')">
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- Humidity -->
+          <div class="sensor-row">
+            <div class="sensor-emoji">💧</div>
+            <div class="sensor-info">
+              <div class="sensor-name">Humidity &nbsp;<span style="color:var(--muted);font-weight:400;font-size:10px;">(0 – 100 %)</span></div>
+              <input type="range" id="humidRange" min="0" max="100" value="50"
+                oninput="syncSensor('humidity','humidRange','humidNum')">
+              <div class="range-labels"><span>Low (0)</span><span>High (100)</span></div>
+            </div>
+            <div class="sensor-val-box">
+              <input class="sensor-number" id="humidNum" type="number" min="0" max="100" value="50"
+                oninput="syncRange('humidRange','humidNum')">
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- Rainfall — matches app.py: 0–2500 -->
+          <div class="sensor-row">
+            <div class="sensor-emoji">🌧️</div>
+            <div class="sensor-info">
+              <div class="sensor-name">Rainfall &nbsp;<span style="color:var(--muted);font-weight:400;font-size:10px;">(0 – 2500 mm)</span></div>
+              <input type="range" id="rainRange" min="0" max="2500" step="10" value="200"
+                oninput="syncSensor('rain','rainRange','rainNum')">
+              <div class="range-labels"><span>None (0)</span><span>High (2500)</span></div>
+            </div>
+            <div class="sensor-val-box">
+              <input class="sensor-number" id="rainNum" type="number" min="0" max="2500" value="200"
+                oninput="syncRange('rainRange','rainNum')" style="width:80px;">
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Crop & Irrigation -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-head-icon">🌾</div>
+        <div>
+          <h2>Crop & Irrigation</h2>
+          <p>System configuration</p>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="select-grid">
+          <!-- Irrigation — exactly matches app.py irrigation_map -->
+          <div class="sel-wrap">
+            <label>🚿 Irrigation Type</label>
+            <select id="irrigation" onchange="highlightChip(this.value)">
+              <option value="">Select…</option>
+              <option value="Rainfed">Rainfed</option>
+              <option value="Canal">Canal</option>
+              <option value="Sprinkler">Sprinkler</option>
+              <option value="Drip">Drip</option>
+            </select>
+            <span class="sel-arrow">▾</span>
+          </div>
+          <!-- Crop — exactly matches app.py crop_factor -->
+          <div class="sel-wrap">
+            <label>🌱 Crop Type</label>
+            <select id="crop">
+              <option value="">Select…</option>
+              <option value="Rice">Rice ×1.3</option>
+              <option value="Wheat">Wheat ×1.0</option>
+              <option value="Maize">Maize ×1.1</option>
+              <option value="Cotton">Cotton ×1.2</option>
+              <option value="Sugarcane">Sugarcane ×1.4</option>
+              <option value="Potato">Potato ×1.0</option>
+            </select>
+            <span class="sel-arrow">▾</span>
+          </div>
+        </div>
+
+        <!-- Irrigation quick-select chips -->
+        <div class="irr-preview" id="irrChips">
+          <button class="irr-chip" onclick="setIrr('Rainfed')">🌦 Rainfed</button>
+          <button class="irr-chip" onclick="setIrr('Canal')">🏞️ Canal</button>
+          <button class="irr-chip" onclick="setIrr('Sprinkler')">🌀 Sprinkler</button>
+          <button class="irr-chip" onclick="setIrr('Drip')">💉 Drip</button>
+        </div>
+
+        <button class="predict-btn" id="predictBtn" onclick="predict()">
+          🔬 &nbsp; Run Fuzzy Inference
+        </button>
+      </div>
+    </div>
+
+  </div><!-- /left -->
+
+  <!-- RIGHT: RESULT PANEL -->
+  <div class="panel" id="resultPanel">
+
+    <!-- Empty state -->
+    <div class="result-empty" id="resultEmpty">
+      <div class="result-empty-icon">🌿</div>
+      <p>Fill in sensor readings and crop settings, then click <strong style="color:var(--accent)">Run Fuzzy Inference</strong> to compute irrigation duration.</p>
+    </div>
+
+    <!-- Result content -->
+    <div class="result-content" id="resultContent">
+
+      <!-- Gauge -->
+      <div class="gauge-wrap">
+        <div class="gauge-svg-wrap">
+          <svg class="gauge-svg" viewBox="0 0 180 110">
+            <!-- track -->
+            <path d="M 16 95 A 74 74 0 0 1 164 95"
+              fill="none" stroke="var(--border)" stroke-width="12" stroke-linecap="round"/>
+            <!-- fill -->
+            <path id="gaugeFill" d="M 16 95 A 74 74 0 0 1 164 95"
+              fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round"
+              stroke-dasharray="232" stroke-dashoffset="232"
+              style="transition: stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1), stroke 0.4s"/>
+          </svg>
+          <div class="gauge-center">
+            <div class="gauge-minutes" id="gaugeMinutes">—</div>
+            <div class="gauge-unit">minutes</div>
+          </div>
+        </div>
+        <div class="gauge-label">
+          <div class="gauge-badge" id="gaugeBadge">—</div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-cell">
+          <div class="stat-val" id="statBase">—</div>
+          <div class="stat-lbl">Base (Fuzzy Out)</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-val" id="statCropFactor">—</div>
+          <div class="stat-lbl">Crop Factor</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-val" id="statFinal">—</div>
+          <div class="stat-lbl">Final Minutes</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-val" id="statUrgency">—</div>
+          <div class="stat-lbl">Urgency / 10</div>
+        </div>
+      </div>
+
+      <!-- Fuzzy variable activations -->
+      <div class="fuzzy-section">
+        <div class="fuzzy-title">Fuzzy Input Activations</div>
+        <div id="fuzzyBars"></div>
+      </div>
+
+      <!-- Tips -->
+      <div class="tips-section">
+        <div class="tips-title">Recommendations</div>
+        <div id="tipsList"></div>
+      </div>
+
+    </div><!-- /result-content -->
+  </div><!-- /right panel -->
+
+</div><!-- /page-grid -->
+
+<script>
+/* ── SYNC SLIDERS + INPUTS ── */
+function syncSensor(id, rangeId, numId){
+  const v = document.getElementById(rangeId).value;
+  document.getElementById(numId).value = v;
+}
+function syncRange(rangeId, numId){
+  const v = document.getElementById(numId).value;
+  document.getElementById(rangeId).value = v;
+}
+
+/* ── IRRIGATION CHIPS ── */
+function setIrr(val){
+  document.getElementById('irrigation').value = val;
+  highlightChip(val);
+}
+function highlightChip(val){
+  document.querySelectorAll('.irr-chip').forEach(c=>{
+    c.classList.toggle('active', c.textContent.includes(val));
+  });
+}
+
+/* ── SHAKE ── */
+function shake(el){
+  el.style.animation='none'; void el.offsetWidth;
+  el.style.animation='shakeAnim 0.4s ease';
+}
+const shakeStyle = document.createElement('style');
+shakeStyle.textContent=`@keyframes shakeAnim{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}`;
+document.head.appendChild(shakeStyle);
+
+/* ── CROP FACTORS (mirrors app.py) ── */
+const CROP_FACTORS = {Rice:1.3,Wheat:1.0,Maize:1.1,Cotton:1.2,Sugarcane:1.4,Potato:1.0};
+
+/* ── PREDICT ── */
+function predict(){
+  const soil = parseFloat(document.getElementById('soilNum').value);
+  const temp = parseFloat(document.getElementById('tempNum').value);
+  const humidity = parseFloat(document.getElementById('humidNum').value);
+  const rain = parseFloat(document.getElementById('rainNum').value);
+  const irrigation = document.getElementById('irrigation').value;
+  const crop = document.getElementById('crop').value;
+
+  if([soil,temp,humidity,rain].some(v=>isNaN(v)) || !irrigation || !crop){
+    shake(document.getElementById('predictBtn'));
+    return;
+  }
+
+  const btn = document.getElementById('predictBtn');
+  btn.classList.add('loading');
+
+  fetch('/predict', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({soil,temp,humidity,rain,irrigation,crop})
+  })
+  .then(r=>{ if(!r.ok) throw new Error(); return r.json(); })
+  .then(d => {
+    btn.classList.remove('loading');
+    showResult(d.minutes, {soil,temp,humidity,rain,irrigation,crop});
+  })
+  .catch(()=>{
+    btn.classList.remove('loading');
+    // graceful fallback — compute locally so UI still demos
+    const mins = localFuzzy(soil,temp,humidity,rain,irrigation,crop);
+    showResult(mins, {soil,temp,humidity,rain,irrigation,crop});
+  });
+}
+
+/* ── LOCAL FALLBACK (approximate, for demo) ── */
+function localFuzzy(soil,temp,humidity,rain,irrigation,crop){
+  let base = (100-soil)*0.4;
+  if(temp>35) base*=1.35; else if(temp>28) base*=1.15; else if(temp<15) base*=0.7;
+  if(humidity>60) base*=0.75; else if(humidity<30) base*=1.2;
+  const rainDeduction = rain>1500?0.3 : rain>500?0.65 : 1.0;
+  base*=rainDeduction;
+  const irrFactor = {Drip:0.65,Sprinkler:0.8,Canal:1.0,Rainfed:0.85};
+  base *= (irrFactor[irrigation]||1);
+  base *= (CROP_FACTORS[crop]||1);
+  return Math.round(Math.max(0,Math.min(base,60)));
+}
+
+/* ── SHOW RESULT ── */
+function showResult(minutes, inputs){
+  document.getElementById('resultEmpty').style.display = 'none';
+  const content = document.getElementById('resultContent');
+  content.classList.remove('show');
+  void content.offsetWidth;
+
+  // Level
+  let level, color, badge;
+  if(minutes < 20){
+    level='low';  color='var(--low-c)'; badge='Low Need 💧';
+  } else if(minutes < 40){
+    level='mid';  color='var(--mid-c)'; badge='Moderate 💦';
+  } else {
+    level='high'; color='var(--high-c)'; badge='High Urgency 🌊';
+  }
+
+  // Gauge
+  document.getElementById('gaugeMinutes').textContent = minutes;
+  document.getElementById('gaugeMinutes').style.color = color;
+  const fill = document.getElementById('gaugeFill');
+  fill.style.stroke = color;
+  const pct = Math.min(minutes/60, 1);
+  const arcLen = 232;
+  setTimeout(()=>{ fill.style.strokeDashoffset = arcLen - (arcLen * pct); }, 100);
+
+  // Badge
+  const gb = document.getElementById('gaugeBadge');
+  gb.textContent = badge;
+  gb.style.background = color+'22'; gb.style.color = color;
+  gb.style.border = `1.5px solid ${color}44`;
+
+  // Stats
+  const cropFactor = CROP_FACTORS[inputs.crop] || 1.0;
+  const base = (minutes / cropFactor).toFixed(1);
+  document.getElementById('statBase').textContent = base;
+  document.getElementById('statCropFactor').textContent = '×' + cropFactor.toFixed(1);
+  document.getElementById('statFinal').textContent = minutes;
+  document.getElementById('statUrgency').textContent = (minutes/6).toFixed(1)+'/10';
+
+  // Fuzzy activation bars
+  const fuzzyInputs = [
+    { name:'Soil Moisture', value:inputs.soil, max:100,
+      low:[0,40], med:[30,70], high:[60,100] },
+    { name:'Temperature', value:inputs.temp, max:50,
+      low:[0,25], med:[20,40], high:[35,50] },
+    { name:'Humidity', value:inputs.humidity, max:100,
+      low:[0,40], med:[30,70], high:[60,100] },
+    { name:'Rainfall', value:inputs.rain, max:2500,
+      low:[0,800], med:[500,1800], high:[1500,2500] },
+  ];
+  let barsHTML = '';
+  fuzzyInputs.forEach(fi=>{
+    const pLow  = trimfActivation(fi.value, fi.low[0], fi.low[0], fi.low[1]);
+    const pMed  = trimfActivation(fi.value, fi.med[0], (fi.med[0]+fi.med[1])/2, fi.med[1]);
+    const pHigh = trimfActivation(fi.value, fi.high[0], fi.high[1], fi.high[1]);
+    barsHTML += `
+    <div class="fuzzy-row">
+      <div class="fuzzy-row-head"><span>${fi.name}</span><span style="color:var(--text)">${fi.value}</span></div>
+      ${fuzzyBar('Low', pLow, '#6b9e7e')}
+      ${fuzzyBar('Med', pMed, 'var(--mid-c)')}
+      ${fuzzyBar('High',pHigh,'var(--high-c)')}
+    </div>`;
+  });
+  document.getElementById('fuzzyBars').innerHTML = barsHTML;
+  // Animate bars after paint
+  setTimeout(()=>{
+    document.querySelectorAll('.fuzzy-bar-fill').forEach(b=>{
+      b.style.width = b.dataset.target;
+    });
+  }, 80);
+
+  // Tips
+  const tipSets = {
+    low:[
+      ['✅','Soil moisture is adequate — minimal water needed today.'],
+      ['🕐','Schedule irrigation for early morning or evening if needed.'],
+      ['📉','Consider skipping today to conserve resources.'],
+    ],
+    mid:[
+      ['⏱','Irrigate within the next 4–6 hours for best results.'],
+      ['☀️','Avoid irrigation during peak sunlight (11am–3pm).'],
+      ['📊','Continue monitoring soil moisture every 2 hours.'],
+    ],
+    high:[
+      ['🚨','Immediate irrigation required — plant stress risk is high.'],
+      ['🌡️','High temperature detected — check for heat stress signs.'],
+      ['💧','Drip irrigation recommended to minimise evaporation loss.'],
+    ],
+  };
+  let tipsHTML = '';
+  tipSets[level].forEach(([icon,text])=>{
+    tipsHTML += `<div class="tip-item"><div class="tip-icon">${icon}</div><div class="tip-text">${text}</div></div>`;
+  });
+  document.getElementById('tipsList').innerHTML = tipsHTML;
+
+  content.classList.add('show');
+}
+
+function fuzzyBar(label, pct, color){
+  const w = Math.round(pct*100);
+  return `
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+    <span style="font-size:10px;color:var(--muted);min-width:28px;">${label}</span>
+    <div class="fuzzy-bar-track" style="flex:1;">
+      <div class="fuzzy-bar-fill" data-target="${w}%" style="width:0;background:${color};"></div>
+    </div>
+    <span style="font-size:10px;color:var(--muted);min-width:28px;text-align:right;">${w}%</span>
+  </div>`;
+}
+
+// Triangular membership function activation
+function trimfActivation(x, a, b, c){
+  if(x<=a || x>=c) return (x===a&&a===b)||(x===c&&b===c) ? 1 : 0;
+  if(x<=b) return (b-a)===0 ? 1 : (x-a)/(b-a);
+  return (c-b)===0 ? 1 : (c-x)/(c-b);
+}
+</script>
+</body>
+</html>

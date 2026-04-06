@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AgroSense — Fuzzy Irrigation System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── THEMES ── */
+    :root, [data-theme="dark"] {
+      --bg:      #0b1a12;
+      --surface: #112218;
+      --card:    #172e1e;
+      --border:  #1f3d29;
+      --accent:  #4ade80;
+      --accent2: #86efac;
+      --gold:    #fbbf24;
+      --red:     #f87171;
+      --text:    #e8f5ed;
+      --muted:   #6b9e7e;
+      --low-c:   #4ade80;
+      --mid-c:   #fbbf24;
+      --high-c:  #f87171;
+      --sky-top: #0b1a12;
+      --sky-bot: #0f2318;
+      --header-bg: rgba(11,26,18,0.92);
+      --grid-color: rgba(74,222,128,0.04);
+    }
+
+    [data-theme="light"] {
+      --bg:      #e8f5f0;
+      --surface: #f0faf4;
+      --card:    #ffffff;
+      --border:  #b6dfc8;
+      --accent:  #16a34a;
+      --accent2: #22c55e;
+      --gold:    #d97706;
+      --red:     #dc2626;
+      --text:    #0f2318;
+      --muted:   #3d7a57;
+      --low-c:   #16a34a;
+      --mid-c:   #d97706;
+      --high-c:  #dc2626;
+      --sky-top: #87ceeb;
+      --sky-bot: #c8f0d8;
+      --header-bg: rgba(232,245,240,0.92);
+      --grid-color: rgba(22,163,74,0.06);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.6s ease, color 0.4s ease;
+    }
+
+    /* ── GRID BACKGROUND ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(var(--grid-color) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none; z-index: 0;
+      transition: background-image 0.6s;
+    }
+
+    /* ── SKY CANVAS (hero) ── */
+    #skyCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 0;
+      border-radius: inherit;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: relative; z-index: 10;
+      padding: 0 32px;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 72px;
+      border-bottom: 1px solid var(--border);
+      background: var(--header-bg);
+      backdrop-filter: blur(12px);
+      transition: background 0.6s, border-color 0.4s;
+    }
+    .logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem; color: var(--accent);
+      display: flex; align-items: center; gap: 10px;
+      transition: color 0.4s;
+    }
+    .logo-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      animation: blink 2s ease-in-out infinite;
+      transition: background 0.4s, box-shadow 0.4s;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    .header-badge {
+      font-size: 11px; font-weight: 600;
+      color: var(--muted); letter-spacing: 2px; text-transform: uppercase;
+      transition: color 0.4s;
+    }
+    .header-right {
+      display: flex; align-items: center; gap: 16px;
+    }
+    .live-indicator {
+      display: flex; align-items: center; gap: 7px;
+      font-size: 12px; color: var(--accent); font-weight: 500;
+      transition: color 0.4s;
+    }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent);
+      animation: blink 1.5s ease-in-out infinite;
+      transition: background 0.4s;
+    }
+
+    /* ── THEME TOGGLE ── */
+    .theme-toggle {
+      position: relative;
+      width: 64px; height: 32px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 30px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: background 0.4s, border-color 0.4s;
+      flex-shrink: 0;
+    }
+    .theme-toggle-track {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 7px;
+      font-size: 14px; pointer-events: none;
+    }
+    .theme-toggle-thumb {
+      position: absolute; top: 3px; left: 3px;
+      width: 24px; height: 24px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      transition: transform 0.4s cubic-bezier(.4,0,.2,1), background 0.4s, box-shadow 0.4s;
+    }
+    [data-theme="light"] .theme-toggle-thumb {
+      transform: translateX(32px);
+      background: var(--gold);
+      box-shadow: 0 0 14px rgba(217,119,6,0.6);
+    }
+
+    /* ── HERO STRIP ── */
+    .hero-strip {
+      position: relative; z-index: 5;
+      padding: 52px 32px 44px;
+      text-align: center;
+      overflow: hidden;
+      min-height: 240px;
+    }
+    /* sky gradient */
+    .hero-strip::after {
+      content: '';
+      position: absolute; inset: 0; z-index: -1;
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bot) 100%);
+      transition: background 0.8s ease;
+    }
+    .hero-glow {
+      position: absolute; top: -60px; left: 50%; transform: translateX(-50%);
+      width: 500px; height: 300px;
+      background: radial-gradient(ellipse, rgba(74,222,128,0.12) 0%, transparent 70%);
+      pointer-events: none; z-index: 1;
+      transition: background 0.6s;
+    }
+    [data-theme="light"] .hero-glow {
+      background: radial-gradient(ellipse, rgba(255,220,100,0.18) 0%, transparent 70%);
+    }
+    .hero-label {
+      position: relative; z-index: 3;
+      display: inline-block;
+      font-size: 11px; font-weight: 600; letter-spacing: 3px;
+      text-transform: uppercase; color: var(--accent);
+      border: 1px solid rgba(74,222,128,0.3);
+      padding: 5px 18px; border-radius: 30px;
+      margin-bottom: 18px;
+      background: rgba(74,222,128,0.06);
+      transition: color 0.4s, border-color 0.4s, background 0.4s;
+    }
+    [data-theme="light"] .hero-label {
+      border-color: rgba(22,163,74,0.35);
+      background: rgba(22,163,74,0.08);
+    }
+    .hero-title {
+      position: relative; z-index: 3;
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 900; line-height: 1.1;
+      color: var(--text);
+      transition: color 0.4s;
+    }
+    .hero-title span { color: var(--accent); transition: color 0.4s; }
+    .hero-sub {
+      position: relative; z-index: 3;
+      margin-top: 12px;
+      font-size: 14px; font-weight: 300; color: var(--muted);
+      max-width: 460px; margin-left: auto; margin-right: auto;
+      transition: color 0.4s;
+    }
+
+    /* ── SUN / MOON ── */
+    #celestialBody {
+      position: absolute;
+      top: 18px; right: 60px;
+      width: 70px; height: 70px;
+      z-index: 4;
+      pointer-events: none;
+      transition: opacity 0.6s;
+    }
+    #celestialBody canvas {
+      width: 100%; height: 100%;
+    }
+
+    /* ── RAIN CANVAS ── */
+    #rainCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 2;
+      opacity: 0; transition: opacity 1s ease;
+    }
+    #rainCanvas.raining { opacity: 1; }
+
+    /* ── WEATHER BAR ── */
+    .weather-bar {
+      position: relative; z-index: 5;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 32px;
+      display: flex; gap: 40px; flex-wrap: wrap;
+      transition: background 0.4s, border-color 0.4s;
+    }
+    .weather-chip {
+      display: flex; flex-direction: column;
+      gap: 2px;
+    }
+    .weather-val {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.25rem; color: var(--text);
+      transition: color 0.4s;
+    }
+    .weather-lbl {
+      font-size: 9px; font-weight: 700; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--muted);
+      transition: color 0.4s;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    .page-grid {
+      position: relative; z-index: 5;
+      max-width: 980px; margin: 0 auto;
+      padding: 0 24px 60px;
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* ── PANEL ── */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      animation: fadeUp 0.5s ease both;
+      transition: background 0.4s, border-color 0.4s;
+      box-shadow: 0 2px 24px rgba(0,0,0,0.08);
+    }
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(20px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .panel:nth-child(2) { animation-delay: 0.1s; }
+
+    .panel-head {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+      transition: border-color 0.4s;
+    }
+    .panel-head-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      background: rgba(74,222,128,0.1);
+      border: 1px solid rgba(74,222,128,0.2);
+      transition: background 0.4s, border-color 0.4s;
+    }
+    [data-theme="light"] .panel-head-icon {
+      background: rgba(22,163,74,0.08);
+      border-color: rgba(22,163,74,0.2);
+    }
+    .panel-head h2 { font-size: 14px; font-weight: 600; color: var(--text); transition: color 0.4s; }
+    .panel-head p  { font-size: 11px; color: var(--muted); transition: color 0.4s; }
+    .panel-body { padding: 22px 24px; }
+
+    /* ── SENSOR INPUTS ── */
+    .sensor-stack { display: flex; flex-direction: column; gap: 18px; }
+    .sensor-row {
+      display: grid; grid-template-columns: 28px 1fr auto;
+      align-items: center; gap: 14px;
+    }
+    .sensor-emoji { font-size: 20px; }
+    .sensor-name {
+      font-size: 12px; font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 1.2px;
+      margin-bottom: 5px; transition: color 0.4s;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%; height: 6px;
+      border-radius: 6px; cursor: pointer;
+      background: var(--border); outline: none;
+      transition: background 0.4s;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(74,222,128,0.5);
+      cursor: pointer;
+      transition: box-shadow 0.2s, background 0.4s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      box-shadow: 0 0 18px rgba(74,222,128,0.7);
+    }
+    .range-labels {
+      display: flex; justify-content: space-between;
+      font-size: 10px; color: var(--muted); margin-top: 3px;
+      transition: color 0.4s;
+    }
+    .sensor-number {
+      width: 70px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 7px 10px; text-align: center;
+      font-family: 'Playfair Display', serif;
+      font-size: 1.1rem; color: var(--accent);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.4s, color 0.4s;
+      -moz-appearance: textfield;
+    }
+    .sensor-number::-webkit-inner-spin-button,
+    .sensor-number::-webkit-outer-spin-button { -webkit-appearance: none; }
+    .sensor-number:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(74,222,128,0.15);
+    }
+    .divider { height: 1px; background: var(--border); margin: 6px 0; transition: background 0.4s; }
+
+    /* ── SELECT GRID ── */
+    .select-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .sel-wrap label {
+      display: block; font-size: 11px; font-weight: 600;
+      color: var(--muted); text-transform: uppercase;
+      letter-spacing: 1.2px; margin-bottom: 7px;
+      transition: color 0.4s;
+    }
+    .sel-wrap { position: relative; }
+    .sel-wrap select {
+      width: 100%; padding: 11px 36px 11px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border); border-radius: 12px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 13px; font-weight: 500; color: var(--text);
+      -webkit-appearance: none; cursor: pointer; outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.4s, color 0.4s;
+    }
+    .sel-wrap select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(74,222,128,0.12);
+    }
+    .sel-arrow { position: absolute; right: 12px; bottom: 13px; pointer-events: none; color: var(--muted); font-size: 11px; }
+
+    .irr-preview { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .irr-chip {
+      padding: 5px 12px; border-radius: 20px;
+      font-size: 11px; font-weight: 600; cursor: pointer;
+      border: 1.5px solid var(--border);
+      color: var(--muted); transition: all 0.18s;
+      background: transparent;
+    }
+    .irr-chip.active, .irr-chip:hover {
+      border-color: var(--accent); color: var(--accent);
+      background: rgba(74,222,128,0.08);
+    }
+
+    /* ── PREDICT BUTTON ── */
+    .predict-btn {
+      width: 100%; padding: 16px;
+      background: var(--accent);
+      color: #0b1a12;
+      border: none; border-radius: 14px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 15px; font-weight: 700;
+      cursor: pointer; position: relative; overflow: hidden;
+      transition: transform 0.15s, box-shadow 0.2s, background 0.4s;
+      letter-spacing: 0.4px;
+      margin-top: 20px;
+    }
+    .predict-btn::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, transparent 60%);
+    }
+    .predict-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(74,222,128,0.35);
+    }
+    .predict-btn:active { transform: translateY(0); }
+    .predict-btn.loading { pointer-events: none; color: transparent; }
+    .predict-btn.loading::before {
+      content: '';
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      width: 20px; height: 20px;
+      border: 3px solid rgba(11,26,18,0.3);
+      border-top-color: #0b1a12;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: translate(-50%,-50%) rotate(360deg); } }
+
+    /* ── RESULT PANEL ── */
+    .result-empty { padding: 48px 24px; text-align: center; color: var(--muted); transition: color 0.4s; }
+    .result-empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.4; }
+    .result-empty p { font-size: 13px; line-height: 1.6; }
+    .result-content { display: none; }
+    .result-content.show { display: block; animation: fadeUp 0.5s ease both; }
+
+    .gauge-wrap {
+      padding: 28px 24px 20px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      transition: border-color 0.4s;
+    }
+    .gauge-svg-wrap { position: relative; display: inline-block; width: 180px; }
+    .gauge-svg { width: 180px; overflow: visible; }
+    .gauge-center { position: absolute; top: 55%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
+    .gauge-minutes {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.4rem; font-weight: 900; line-height: 1;
+      transition: color 0.4s;
+    }
+    .gauge-unit { font-size: 12px; color: var(--muted); font-weight: 400; transition: color 0.4s; }
+    .gauge-label { margin-top: 10px; }
+    .gauge-badge {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      padding: 4px 16px; border-radius: 30px;
+      text-transform: uppercase; letter-spacing: 1.5px;
+    }
+
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); transition: background 0.4s; }
+    .stat-cell { background: var(--card); padding: 16px 18px; transition: background 0.4s; }
+    .stat-val { font-family: 'Playfair Display', serif; font-size: 1.5rem; color: var(--text); transition: color 0.4s; }
+    .stat-lbl { font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; transition: color 0.4s; }
+
+    .fuzzy-section { padding: 18px 22px; border-top: 1px solid var(--border); transition: border-color 0.4s; }
+    .fuzzy-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 14px; transition: color 0.4s; }
+    .fuzzy-row { margin-bottom: 12px; }
+    .fuzzy-row-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 4px; transition: color 0.4s; }
+    .fuzzy-bar-track { height: 6px; background: var(--border); border-radius: 6px; overflow: hidden; transition: background 0.4s; }
+    .fuzzy-bar-fill { height: 100%; border-radius: 6px; transition: width 1s cubic-bezier(.4,0,.2,1); }
+
+    .tips-section { padding: 18px 22px; border-top: 1px solid var(--border); background: var(--surface); transition: background 0.4s, border-color 0.4s; }
+    .tips-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 12px; transition: color 0.4s; }
+    .tip-item { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+    .tip-icon {
+      width: 28px; height: 28px; border-radius: 8px;
+      flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      background: rgba(74,222,128,0.08);
+      border: 1px solid rgba(74,222,128,0.15);
+      transition: background 0.4s, border-color 0.4s;
+    }
+    .tip-text { font-size: 12px; color: var(--muted); line-height: 1.5; padding-top: 5px; transition: color 0.4s; }
+
+    /* ── FORMULA STRIP ── */
+    .formula-strip {
+      position: relative; z-index: 5;
+      max-width: 980px; margin: 0 auto 40px;
+      padding: 0 24px;
+    }
+    .formula-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 24px;
+      display: flex; align-items: center;
+      gap: 24px; flex-wrap: wrap;
+      transition: background 0.4s, border-color 0.4s;
+    }
+    .formula-label { font-size: 10px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 2px; white-space: nowrap; transition: color 0.4s; }
+    .formula-text { font-family: 'Playfair Display', serif; font-size: 13px; color: var(--muted); font-style: italic; transition: color 0.4s; }
+
+    /* ── STARS (dark mode) ── */
+    .stars-container {
+      position: absolute; inset: 0; overflow: hidden;
+      pointer-events: none; z-index: 1;
+      opacity: 0; transition: opacity 1s ease;
+    }
+    [data-theme="dark"] .stars-container { opacity: 1; }
+    .star {
+      position: absolute; background: white; border-radius: 50%;
+      animation: twinkle var(--dur, 3s) ease-in-out infinite;
+    }
+    @keyframes twinkle { 0%,100%{opacity:0.9} 50%{opacity:0.2} }
+
+    /* ── CLOUDS (light mode) ── */
+    .cloud {
+      position: absolute; pointer-events: none; z-index: 1;
+      opacity: 0; transition: opacity 1s ease;
+      font-size: 40px;
+      animation: drift var(--speed,30s) linear infinite;
+    }
+    [data-theme="light"] .cloud { opacity: 0.7; }
+    @keyframes drift { from {transform: translateX(-100px)} to {transform: translateX(110vw)} }
+
+    /* responsive */
+    @media(max-width:720px) {
+      .page-grid { grid-template-columns: 1fr; }
+      .hero-strip { padding: 36px 20px 28px; }
+      header { padding: 0 18px; }
+      .header-badge { display: none; }
+      .weather-bar { padding: 10px 18px; gap: 20px; }
+      #celestialBody { right: 18px; width: 50px; height: 50px; }
+    }
+
+    /* ================= CHATBOT ================= */
+#chatToggle {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: var(--accent);
+  color: #0b1a12;
+  font-size: 20px;
+  padding: 14px;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(74,222,128,0.4);
+  z-index: 9999;
+}
+
+#chatContainer {
+  position: fixed;
+  bottom: 80px;
+  right: 20px;
+  width: 320px;
+  height: 420px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 9999;
+}
+
+#chatHeader {
+  padding: 12px;
+  background: var(--accent);
+  color: #0b1a12;
+  font-weight: bold;
+  text-align: center;
+}
+
+#chatMessages {
+  flex: 1;
+  padding: 10px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+
+.chat-user {
+  text-align: right;
+  margin: 6px 0;
+}
+
+.chat-bot {
+  text-align: left;
+  margin: 6px 0;
+  color: var(--accent);
+}
+
+#chatInputArea {
+  display: flex;
+  border-top: 1px solid var(--border);
+}
+
+#chatInputArea input {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  outline: none;
+  background: var(--surface);
+  color: var(--text);
+}
+
+#chatInputArea button {
+  background: var(--accent);
+  border: none;
+  padding: 10px;
+  cursor: pointer;
+}
+
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo"><div class="logo-dot"></div>AgroSense</div>
+  <div class="header-badge">Soft Computing — Fuzzy Logic</div>
+  <div class="header-right">
+    <div class="live-indicator"><div class="live-dot"></div> System Active</div>
+    <div class="theme-toggle" id="themeToggle" title="Toggle day/night">
+      <div class="theme-toggle-track"><span>🌙</span><span>☀️</span></div>
+      <div class="theme-toggle-thumb"></div>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="hero-strip" id="heroStrip">
+  <div class="hero-glow"></div>
+
+  <!-- Stars (dark) -->
+  <div class="stars-container" id="starsContainer"></div>
+
+  <!-- Clouds (light) -->
+  <div class="cloud" id="cloud1" style="top:20%;left:-100px;--speed:28s;">☁️</div>
+  <div class="cloud" id="cloud2" style="top:40%;left:-200px;--speed:40s;font-size:28px;animation-delay:-15s;">☁️</div>
+  <div class="cloud" id="cloud3" style="top:55%;left:-150px;--speed:55s;font-size:24px;animation-delay:-30s;">☁️</div>
+
+  <!-- Rain canvas -->
+  <canvas id="rainCanvas"></canvas>
+
+  <!-- Sun / Moon -->
+  <div id="celestialBody"><canvas id="celestialCanvas" width="140" height="140"></canvas></div>
+
+  <div class="hero-label" style="margin-top:8px;">✦ Mamdani Fuzzy Inference Engine</div>
+  <div class="hero-title">Intelligent <span>Irrigation</span><br>Prediction System</div>
+  <p class="hero-sub">Fuzzy logic rules evaluate soil, climate &amp; crop parameters to compute precise irrigation duration in minutes.</p>
+</div>
+
+<!-- WEATHER BAR (syncs with sliders) -->
+<div class="weather-bar">
+  <div class="weather-chip">
+    <div class="weather-val" id="wbTemp">30°C</div>
+    <div class="weather-lbl">Today</div>
+  </div>
+  <div class="weather-chip">
+    <div class="weather-val" id="wbHumid">50%</div>
+    <div class="weather-lbl">Humidity</div>
+  </div>
+  <div class="weather-chip">
+    <div class="weather-val" id="wbRain">200 mm</div>
+    <div class="weather-lbl">Rainfall</div>
+  </div>
+  <div class="weather-chip">
+    <div class="weather-val" id="wbSoil">40%</div>
+    <div class="weather-lbl">Soil Moisture</div>
+  </div>
+  <div class="weather-chip" style="margin-left:auto;">
+    <div class="weather-val" id="wbWind">12 km/h</div>
+    <div class="weather-lbl">Wind</div>
+  </div>
+  <div class="weather-chip">
+    <div class="weather-val" id="wbUV">UV 5</div>
+    <div class="weather-lbl">UV Index</div>
+  </div>
+</div>
+
+<!-- FORMULA STRIP -->
+<div class="formula-strip" style="margin-top:28px;">
+  <div class="formula-card">
+    <div class="formula-label">Engine</div>
+    <div class="formula-text">
+      Inputs: Soil Moisture · Temperature · Humidity · Rainfall · Irrigation Type
+      &nbsp;→&nbsp; Fuzzy Inference (10 rules)
+      &nbsp;→&nbsp; Output: Water Need (minutes) × Crop Factor
+    </div>
+  </div>
+</div>
+
+<!-- PAGE GRID -->
+<div class="page-grid">
+  <!-- LEFT -->
+  <div>
+    <div class="panel" style="margin-bottom:20px;">
+      <div class="panel-head">
+        <div class="panel-head-icon">📡</div>
+        <div><h2>Sensor Readings</h2><p>Live field data inputs</p></div>
+      </div>
+      <div class="panel-body">
+        <div class="sensor-stack">
+          <div class="sensor-row">
+            <div class="sensor-emoji">🪱</div>
+            <div class="sensor-info">
+              <div class="sensor-name">Soil Moisture &nbsp;<span style="color:var(--muted);font-weight:400;font-size:10px;">(0 – 100 %)</span></div>
+              <input type="range" id="soilRange" min="0" max="100" value="40" oninput="syncSensor('soil','soilRange','soilNum')">
+              <div class="range-labels"><span>Dry (0)</span><span>Wet (100)</span></div>
+            </div>
+            <div class="sensor-val-box">
+              <input class="sensor-number" id="soilNum" type="number" min="0" max="100" value="40" oninput="syncRange('soilRange','soilNum')">
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="sensor-row">
+            <div class="sensor-emoji">🌡️</div>
+            <div class="sensor-info">
+              <div class="sensor-name">Temperature &nbsp;<span style="color:var(--muted);font-weight:400;font-size:10px;">(0 – 50 °C)</span></div>
+              <input type="range" id="tempRange" min="0" max="50" value="30" oninput="syncSensor('temp','tempRange','tempNum')">
+              <div class="range-labels"><span>Cool (0°C)</span><span>Hot (50°C)</span></div>
+            </div>
+            <div class="sensor-val-box">
+              <input class="sensor-number" id="tempNum" type="number" min="0" max="50" value="30" oninput="syncRange('tempRange','tempNum')">
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="sensor-row">
+            <div class="sensor-emoji">💧</div>
+            <div class="sensor-info">
+              <div class="sensor-name">Humidity &nbsp;<span style="color:var(--muted);font-weight:400;font-size:10px;">(0 – 100 %)</span></div>
+              <input type="range" id="humidRange" min="0" max="100" value="50" oninput="syncSensor('humidity','humidRange','humidNum')">
+              <div class="range-labels"><span>Low (0)</span><span>High (100)</span></div>
+            </div>
+            <div class="sensor-val-box">
+              <input class="sensor-number" id="humidNum" type="number" min="0" max="100" value="50" oninput="syncRange('humidRange','humidNum')">
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="sensor-row">
+            <div class="sensor-emoji">🌧️</div>
+            <div class="sensor-info">
+              <div class="sensor-name">Rainfall &nbsp;<span style="color:var(--muted);font-weight:400;font-size:10px;">(0 – 2500 mm)</span></div>
+              <input type="range" id="rainRange" min="0" max="2500" step="10" value="200" oninput="syncSensor('rain','rainRange','rainNum')">
+              <div class="range-labels"><span>None (0)</span><span>High (2500)</span></div>
+            </div>
+            <div class="sensor-val-box">
+              <input class="sensor-number" id="rainNum" type="number" min="0" max="2500" value="200" oninput="syncRange('rainRange','rainNum')" style="width:80px;">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-head-icon">🌾</div>
+        <div><h2>Crop &amp; Irrigation</h2><p>System configuration</p></div>
+      </div>
+      <div class="panel-body">
+        <div class="select-grid">
+          <div class="sel-wrap">
+            <label>🚿 Irrigation Type</label>
+            <select id="irrigation" onchange="highlightChip(this.value)">
+              <option value="">Select…</option>
+              <option value="Rainfed">Rainfed</option>
+              <option value="Canal">Canal</option>
+              <option value="Sprinkler">Sprinkler</option>
+              <option value="Drip">Drip</option>
+            </select>
+            <span class="sel-arrow">▾</span>
+          </div>
+          <div class="sel-wrap">
+            <label>🌱 Crop Type</label>
+            <select id="crop">
+              <option value="">Select…</option>
+              <option value="Rice">Rice</option>
+              <option value="Wheat">Wheat</option>
+              <option value="Maize">Maize</option>
+              <option value="Cotton">Cotton</option>
+              <option value="Sugarcane">Sugarcane</option>
+              <option value="Potato">Potato</option>
+            </select>
+            <span class="sel-arrow">▾</span>
+          </div>
+        </div>
+        <div class="irr-preview" id="irrChips">
+          <button class="irr-chip" onclick="setIrr('Rainfed')">🌦 Rainfed</button>
+          <button class="irr-chip" onclick="setIrr('Canal')">🏞️ Canal</button>
+          <button class="irr-chip" onclick="setIrr('Sprinkler')">🌀 Sprinkler</button>
+          <button class="irr-chip" onclick="setIrr('Drip')">💉 Drip</button>
+        </div>
+        <button class="predict-btn" id="predictBtn" onclick="predict()">🔬 &nbsp; Run Fuzzy Inference</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="panel" id="resultPanel">
+    <div class="result-empty" id="resultEmpty">
+      <div class="result-empty-icon">🌿</div>
+      <p>Fill in sensor readings and crop settings, then click <strong style="color:var(--accent)">Run Fuzzy Inference</strong> to compute irrigation duration.</p>
+    </div>
+    <div class="result-content" id="resultContent">
+      <div class="gauge-wrap">
+        <div class="gauge-svg-wrap">
+          <svg class="gauge-svg" viewBox="0 0 180 110">
+            <path d="M 16 95 A 74 74 0 0 1 164 95" fill="none" stroke="var(--border)" stroke-width="12" stroke-linecap="round"/>
+            <path id="gaugeFill" d="M 16 95 A 74 74 0 0 1 164 95" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="232" stroke-dashoffset="232" style="transition: stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1), stroke 0.4s"/>
+          </svg>
+          <div class="gauge-center">
+            <div class="gauge-minutes" id="gaugeMinutes">—</div>
+            <div class="gauge-unit">minutes</div>
+          </div>
+        </div>
+        <div class="gauge-label"><div class="gauge-badge" id="gaugeBadge">—</div></div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-cell"><div class="stat-val" id="statBase">—</div><div class="stat-lbl">Base (Fuzzy Out)</div></div>
+        <div class="stat-cell"><div class="stat-val" id="statCropFactor">—</div><div class="stat-lbl">Crop Factor</div></div>
+        <div class="stat-cell"><div class="stat-val" id="statFinal">—</div><div class="stat-lbl">Final Minutes</div></div>
+        <div class="stat-cell"><div class="stat-val" id="statUrgency">—</div><div class="stat-lbl">Urgency / 10</div></div>
+      </div>
+      <div class="fuzzy-section">
+        <div class="fuzzy-title">Fuzzy Input Activations</div>
+        <div id="fuzzyBars"></div>
+      </div>
+      <div class="tips-section">
+        <div class="tips-title">Recommendations</div>
+        <div id="tipsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script async type='module' src='https://interfaces.zapier.com/assets/web-components/zapier-interfaces/zapier-interfaces.esm.js'></script>
+
+
+</div>
+
+
+
+<!-- ================= CHATBOT UI =================
+<div id="chatToggle">💬</div>
+
+<div id="chatContainer">
+  <div id="chatHeader">Smart Assistant 🌱</div>
+
+  <div id="chatMessages"></div>
+
+  <div id="chatInputArea">
+    <input type="text" id="chatInput" placeholder="Ask about irrigation...">
+    <button onclick="sendMessage()">➤</button>
+  </div>
+</div> -->
+<!-- ================= ZAPIER CHATBOT ================= -->
+
+<script async type='module' src='https://interfaces.zapier.com/assets/web-components/zapier-interfaces/zapier-interfaces.esm.js'></script>
+
+<zapier-interfaces-chatbot-embed 
+  is-popup='true' 
+  chatbot-id='cmnexvfap006zw7nnu9m3u0a2'>
+</zapier-interfaces-chatbot-embed>
+<script>
+/* ════════════════════════════════════════════
+   THEME TOGGLE
+════════════════════════════════════════════ */
+const html = document.documentElement;
+let isDark = true;
+
+document.getElementById('themeToggle').addEventListener('click', () => {
+  isDark = !isDark;
+  html.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  drawCelestial();
+  updateWeatherBar();
+});
+
+/* ════════════════════════════════════════════
+   STARS (dark mode)
+════════════════════════════════════════════ */
+(function createStars(){
+  const container = document.getElementById('starsContainer');
+  for(let i=0;i<60;i++){
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random()*2.5+0.5;
+    s.style.cssText = `
+      width:${size}px;height:${size}px;
+      top:${Math.random()*100}%;
+      left:${Math.random()*100}%;
+      --dur:${2+Math.random()*4}s;
+      animation-delay:-${Math.random()*5}s;
+      opacity:${Math.random()*0.7+0.3};
+    `;
+    container.appendChild(s);
+  }
+})();
+
+/* ════════════════════════════════════════════
+   CELESTIAL BODY (Sun / Moon)
+════════════════════════════════════════════ */
+const celestialCanvas = document.getElementById('celestialCanvas');
+const ctx = celestialCanvas.getContext('2d');
+let sunAngle = 0;
+let rayAnim;
+
+function drawCelestial(){
+  cancelAnimationFrame(rayAnim);
+  ctx.clearRect(0,0,140,140);
+  if(isDark) drawMoon(); else animateSun();
+}
+
+function drawMoon(){
+  const cx=70, cy=70, r=28;
+  // Glow
+  const glow = ctx.createRadialGradient(cx,cy,r*0.5,cx,cy,r*2.2);
+  glow.addColorStop(0,'rgba(200,220,255,0.18)');
+  glow.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.beginPath(); ctx.arc(cx,cy,r*2.2,0,Math.PI*2);
+  ctx.fillStyle=glow; ctx.fill();
+
+  // Moon body
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+  ctx.fillStyle='#d4e8ff'; ctx.fill();
+
+  // Crescent shadow
+  ctx.beginPath(); ctx.arc(cx+10,cy-5,r*0.85,0,Math.PI*2);
+  ctx.fillStyle = isDark ? '#0b1a12' : '#87ceeb';
+  ctx.fill();
+
+  // Craters
+  [[55,58,5],[80,72,3],[65,80,4]].forEach(([x,y,rr])=>{
+    ctx.beginPath(); ctx.arc(x,y,rr,0,Math.PI*2);
+    ctx.fillStyle='rgba(180,200,240,0.5)'; ctx.fill();
+  });
+}
+
+function animateSun(){
+  sunAngle += 0.015;
+  ctx.clearRect(0,0,140,140);
+  const cx=70, cy=70, r=28;
+
+  // Outer glow
+  const outerGlow = ctx.createRadialGradient(cx,cy,r,cx,cy,r*2.8);
+  outerGlow.addColorStop(0,'rgba(251,191,36,0.25)');
+  outerGlow.addColorStop(1,'rgba(251,191,36,0)');
+  ctx.beginPath(); ctx.arc(cx,cy,r*2.8,0,Math.PI*2);
+  ctx.fillStyle=outerGlow; ctx.fill();
+
+  // Rays
+  const numRays=12;
+  for(let i=0;i<numRays;i++){
+    const angle = sunAngle + (i/numRays)*Math.PI*2;
+    const innerR = r+6, outerR = r+18+(i%3)*4;
+    ctx.beginPath();
+    ctx.moveTo(cx+Math.cos(angle)*innerR, cy+Math.sin(angle)*innerR);
+    ctx.lineTo(cx+Math.cos(angle+0.15)*( innerR+4), cy+Math.sin(angle+0.15)*(innerR+4));
+    ctx.lineTo(cx+Math.cos(angle+0.075)*outerR, cy+Math.sin(angle+0.075)*outerR);
+    ctx.closePath();
+    ctx.fillStyle=`rgba(251,191,36,${0.3+0.3*(i%2)})`;
+    ctx.fill();
+  }
+
+  // Core glow
+  const coreGlow = ctx.createRadialGradient(cx-6,cy-6,2,cx,cy,r);
+  coreGlow.addColorStop(0,'#fff8c0');
+  coreGlow.addColorStop(0.4,'#fde68a');
+  coreGlow.addColorStop(1,'#f59e0b');
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+  ctx.fillStyle=coreGlow; ctx.fill();
+
+  // Sun shimmer
+  ctx.beginPath(); ctx.arc(cx-8,cy-8,r*0.35,0,Math.PI*2);
+  ctx.fillStyle='rgba(255,255,255,0.25)'; ctx.fill();
+
+  rayAnim = requestAnimationFrame(animateSun);
+}
+
+// Start
+drawCelestial();
+
+/* ════════════════════════════════════════════
+   RAIN EFFECT
+════════════════════════════════════════════ */
+const rainCanvas = document.getElementById('rainCanvas');
+const rctx = rainCanvas.getContext('2d');
+let drops=[], rainRunning=false, rainRAF;
+
+function resizeRain(){
+  const hero = document.getElementById('heroStrip');
+  rainCanvas.width = hero.offsetWidth;
+  rainCanvas.height = hero.offsetHeight;
+}
+resizeRain();
+window.addEventListener('resize', resizeRain);
+
+function initDrops(count){
+  drops=[];
+  for(let i=0;i<count;i++){
+    drops.push({
+      x: Math.random()*rainCanvas.width,
+      y: Math.random()*rainCanvas.height,
+      len: Math.random()*18+8,
+      speed: Math.random()*6+4,
+      opacity: Math.random()*0.4+0.1
+    });
+  }
+}
+
+function animateRain(){
+  rctx.clearRect(0,0,rainCanvas.width,rainCanvas.height);
+  drops.forEach(d=>{
+    rctx.beginPath();
+    rctx.moveTo(d.x, d.y);
+    rctx.lineTo(d.x-2, d.y+d.len);
+    rctx.strokeStyle = isDark
+      ? `rgba(100,200,150,${d.opacity})`
+      : `rgba(100,160,220,${d.opacity+0.1})`;
+    rctx.lineWidth=1.2; rctx.stroke();
+    d.y += d.speed;
+    if(d.y > rainCanvas.height){ d.y=-d.len; d.x=Math.random()*rainCanvas.width; }
+  });
+  if(rainRunning) rainRAF=requestAnimationFrame(animateRain);
+}
+
+function setRain(mm){
+  const prev = rainRunning;
+  if(mm > 200){
+    const intensity = Math.min(Math.floor((mm/2500)*200)+20, 220);
+    if(!rainRunning || drops.length !== intensity){
+      initDrops(intensity);
+    }
+    rainRunning=true;
+    rainCanvas.classList.add('raining');
+    if(!prev) animateRain();
+  } else {
+    rainRunning=false;
+    cancelAnimationFrame(rainRAF);
+    rainCanvas.classList.remove('raining');
+  }
+}
+
+/* ════════════════════════════════════════════
+   WEATHER BAR SYNC
+════════════════════════════════════════════ */
+function updateWeatherBar(){
+  const temp = parseFloat(document.getElementById('tempNum').value)||0;
+  const humid = parseFloat(document.getElementById('humidNum').value)||0;
+  const rain = parseFloat(document.getElementById('rainNum').value)||0;
+  const soil = parseFloat(document.getElementById('soilNum').value)||0;
+  document.getElementById('wbTemp').textContent = temp+'°C';
+  document.getElementById('wbHumid').textContent = humid+'%';
+  document.getElementById('wbRain').textContent = rain+' mm';
+  document.getElementById('wbSoil').textContent = soil+'%';
+  // Dynamic UV based on temp & humid
+  const uv = Math.round(Math.max(1,Math.min(11, temp/5 - humid/30 + 3)));
+  document.getElementById('wbUV').textContent = 'UV '+uv;
+  // Dynamic wind
+  const wind = Math.round(5 + (100-humid)*0.12 + (temp-20)*0.15);
+  document.getElementById('wbWind').textContent = Math.max(1,wind)+' km/h';
+  setRain(rain);
+}
+
+/* ════════════════════════════════════════════
+   SENSOR SYNC
+════════════════════════════════════════════ */
+function syncSensor(id, rangeId, numId){
+  document.getElementById(numId).value = document.getElementById(rangeId).value;
+  updateWeatherBar();
+}
+function syncRange(rangeId, numId){
+  document.getElementById(rangeId).value = document.getElementById(numId).value;
+  updateWeatherBar();
+}
+
+function setIrr(val){
+  document.getElementById('irrigation').value = val;
+  highlightChip(val);
+}
+function highlightChip(val){
+  document.querySelectorAll('.irr-chip').forEach(c=>{
+    c.classList.toggle('active', c.textContent.includes(val));
+  });
+}
+
+function shake(el){
+  el.style.animation='none'; void el.offsetWidth;
+  el.style.animation='shakeAnim 0.4s ease';
+}
+const shakeStyle = document.createElement('style');
+shakeStyle.textContent=`@keyframes shakeAnim{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}`;
+document.head.appendChild(shakeStyle);
+
+const CROP_FACTORS = {Rice:1.3,Wheat:1.0,Maize:1.1,Cotton:1.2,Sugarcane:1.4,Potato:1.0};
+
+function predict(){
+  const soil = parseFloat(document.getElementById('soilNum').value);
+  const temp = parseFloat(document.getElementById('tempNum').value);
+  const humidity = parseFloat(document.getElementById('humidNum').value);
+  const rain = parseFloat(document.getElementById('rainNum').value);
+  const irrigation = document.getElementById('irrigation').value;
+  const crop = document.getElementById('crop').value;
+  if([soil,temp,humidity,rain].some(v=>isNaN(v)) || !irrigation || !crop){
+    shake(document.getElementById('predictBtn')); return;
+  }
+  const btn = document.getElementById('predictBtn');
+  btn.classList.add('loading');
+  fetch('/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({soil,temp,humidity,rain,irrigation,crop})})
+    .then(r=>{ if(!r.ok) throw new Error(); return r.json(); })
+    .then(d=>{ btn.classList.remove('loading'); showResult(d.minutes,{soil,temp,humidity,rain,irrigation,crop}); })
+    .catch(()=>{ btn.classList.remove('loading'); showResult(localFuzzy(soil,temp,humidity,rain,irrigation,crop),{soil,temp,humidity,rain,irrigation,crop}); });
+}
+
+function localFuzzy(soil,temp,humidity,rain,irrigation,crop){
+  let base=(100-soil)*0.4;
+  if(temp>35) base*=1.35; else if(temp>28) base*=1.15; else if(temp<15) base*=0.7;
+  if(humidity>60) base*=0.75; else if(humidity<30) base*=1.2;
+  const rd=rain>1500?0.3:rain>500?0.65:1.0;
+  base*=rd;
+  const iF={Drip:0.65,Sprinkler:0.8,Canal:1.0,Rainfed:0.85};
+  base*=(iF[irrigation]||1);
+  base*=(CROP_FACTORS[crop]||1);
+  return Math.round(Math.max(0,Math.min(base,60)));
+}
+
+function showResult(minutes, inputs){
+  document.getElementById('resultEmpty').style.display='none';
+  const content=document.getElementById('resultContent');
+  content.classList.remove('show'); void content.offsetWidth;
+  let level,color,badge;
+  if(minutes<20){level='low';color='var(--low-c)';badge='Low Need 💧';}
+  else if(minutes<40){level='mid';color='var(--mid-c)';badge='Moderate 💦';}
+  else{level='high';color='var(--high-c)';badge='High Urgency 🌊';}
+  document.getElementById('gaugeMinutes').textContent=minutes;
+  document.getElementById('gaugeMinutes').style.color=color;
+  const fill=document.getElementById('gaugeFill');
+  fill.style.stroke=color;
+  const pct=Math.min(minutes/60,1);
+  setTimeout(()=>{ fill.style.strokeDashoffset=232-(232*pct); },100);
+  const gb=document.getElementById('gaugeBadge');
+  gb.textContent=badge; gb.style.background=color+'22'; gb.style.color=color; gb.style.border=`1.5px solid ${color}44`;
+  const cropFactor=CROP_FACTORS[inputs.crop]||1.0;
+  const base=(minutes/cropFactor).toFixed(1);
+  document.getElementById('statBase').textContent=base;
+  document.getElementById('statCropFactor').textContent='×'+cropFactor.toFixed(1);
+  document.getElementById('statFinal').textContent=minutes;
+  document.getElementById('statUrgency').textContent=(minutes/6).toFixed(1)+'/10';
+  const fuzzyInputs=[
+    {name:'Soil Moisture',value:inputs.soil,max:100,low:[0,40],med:[30,70],high:[60,100]},
+    {name:'Temperature',value:inputs.temp,max:50,low:[0,25],med:[20,40],high:[35,50]},
+    {name:'Humidity',value:inputs.humidity,max:100,low:[0,40],med:[30,70],high:[60,100]},
+    {name:'Rainfall',value:inputs.rain,max:2500,low:[0,800],med:[500,1800],high:[1500,2500]},
+  ];
+  let barsHTML='';
+  fuzzyInputs.forEach(fi=>{
+    const pLow=trimfActivation(fi.value,fi.low[0],fi.low[0],fi.low[1]);
+    const pMed=trimfActivation(fi.value,fi.med[0],(fi.med[0]+fi.med[1])/2,fi.med[1]);
+    const pHigh=trimfActivation(fi.value,fi.high[0],fi.high[1],fi.high[1]);
+    barsHTML+=`<div class="fuzzy-row"><div class="fuzzy-row-head"><span>${fi.name}</span><span style="color:var(--text)">${fi.value}</span></div>${fuzzyBar('Low',pLow,'#6b9e7e')}${fuzzyBar('Med',pMed,'var(--mid-c)')}${fuzzyBar('High',pHigh,'var(--high-c)')}</div>`;
+  });
+  document.getElementById('fuzzyBars').innerHTML=barsHTML;
+  setTimeout(()=>{ document.querySelectorAll('.fuzzy-bar-fill').forEach(b=>{ b.style.width=b.dataset.target; }); },80);
+  const tipSets={low:[['✅','Soil moisture is adequate — minimal water needed today.'],['🕐','Schedule irrigation for early morning or evening if needed.'],['📉','Consider skipping today to conserve resources.']],mid:[['⏱','Irrigate within the next 4–6 hours for best results.'],['☀️','Avoid irrigation during peak sunlight (11am–3pm).'],['📊','Continue monitoring soil moisture every 2 hours.']],high:[['🚨','Immediate irrigation required — plant stress risk is high.'],['🌡️','High temperature detected — check for heat stress signs.'],['💧','Drip irrigation recommended to minimise evaporation loss.']]};
+  let tipsHTML='';
+  tipSets[level].forEach(([icon,text])=>{ tipsHTML+=`<div class="tip-item"><div class="tip-icon">${icon}</div><div class="tip-text">${text}</div></div>`; });
+  document.getElementById('tipsList').innerHTML=tipsHTML;
+  content.classList.add('show');
+}
+
+function fuzzyBar(label,pct,color){
+  const w=Math.round(pct*100);
+  return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><span style="font-size:10px;color:var(--muted);min-width:28px;">${label}</span><div class="fuzzy-bar-track" style="flex:1;"><div class="fuzzy-bar-fill" data-target="${w}%" style="width:0;background:${color};"></div></div><span style="font-size:10px;color:var(--muted);min-width:28px;text-align:right;">${w}%</span></div>`;
+}
+function trimfActivation(x,a,b,c){
+  if(x<=a||x>=c) return (x===a&&a===b)||(x===c&&b===c)?1:0;
+  if(x<=b) return (b-a)===0?1:(x-a)/(b-a);
+  return (c-b)===0?1:(c-x)/(c-b);
+}
+
+// Init weather bar
+updateWeatherBar();
+
+/* ================= CHATBOT ================= */
+
+// Toggle chatbot
+document.getElementById("chatToggle").onclick = () => {
+  const chat = document.getElementById("chatContainer");
+  chat.style.display = chat.style.display === "flex" ? "none" : "flex";
+};
+
+// Send message
+function sendMessage() {
+  const input = document.getElementById("chatInput");
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  const chatBox = document.getElementById("chatMessages");
+
+  // Show user message
+  chatBox.innerHTML += `<div class="chat-user"><b>You:</b> ${msg}</div>`;
+  input.value = "";
+
+  // Call Flask backend
+  fetch('/chat', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ message: msg })
+  })
+  .then(res => res.json())
+  .then(data => {
+    chatBox.innerHTML += `<div class="chat-bot"><b>Bot:</b> ${data.reply}</div>`;
+    chatBox.scrollTop = chatBox.scrollHeight;
+  })
+  .catch(() => {
+    chatBox.innerHTML += `<div class="chat-bot">⚠️ Error connecting to AI</div>`;
+  });
+}
+
+</script>
+
+
+
+</body>
+</html>

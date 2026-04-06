@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Irrigation System</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="container">
+    <h1>🌱 Smart Irrigation System</h1>
+
+    <div class="form-group">
+        <input type="number" id="soil" placeholder="Soil Moisture (0-100)">
+        <input type="number" id="temp" placeholder="Temperature (°C)">
+        <input type="number" id="humidity" placeholder="Humidity (%)">
+        <input type="number" id="rain" placeholder="Rainfall (mm)">
+    </div>
+
+    <div class="form-group">
+        <select id="irrigation">
+            <option value="">Select Irrigation Type</option>
+            <option>Rainfed</option>
+            <option>Canal</option>
+            <option>Sprinkler</option>
+            <option>Drip</option>
+        </select>
+
+        <select id="crop">
+            <option value="">Select Crop</option>
+            <option>Rice</option>
+            <option>Wheat</option>
+            <option>Maize</option>
+            <option>Cotton</option>
+            <option>Sugarcane</option>
+            <option>Potato</option>
+        </select>
+    </div>
+
+    <button onclick="predict()">Predict Irrigation</button>
+
+    <div id="resultBox" class="result-box hidden">
+        <h2 id="resultText"></h2>
+    </div>
+</div>
+
+<script>
+function predict() {
+
+    let data = {
+        soil: document.getElementById('soil').value,
+        temp: document.getElementById('temp').value,
+        humidity: document.getElementById('humidity').value,
+        rain: document.getElementById('rain').value,
+        irrigation: document.getElementById('irrigation').value,
+        crop: document.getElementById('crop').value
+    };
+
+    // Basic validation
+    if (!data.soil || !data.temp || !data.humidity || !data.rain || !data.irrigation || !data.crop) {
+        alert("⚠️ Please fill all fields");
+        return;
+    }
+
+    fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(response => {
+
+        let minutes = response.minutes;
+
+        let level = "";
+        if (minutes < 20) level = "Low 💧";
+        else if (minutes < 40) level = "Medium 💦";
+        else level = "High 🌊";
+
+        document.getElementById('resultBox').classList.remove('hidden');
+
+        document.getElementById('resultText').innerHTML =
+            `⏱ Irrigation Time: <b>${minutes} minutes</b><br>Level: ${level}`;
+    })
+    .catch(error => {
+        console.error(error);
+        alert("Error occurred!");
+    });
+}
+</script>
+
+</body>
+</html>
